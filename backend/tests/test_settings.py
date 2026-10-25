@@ -57,7 +57,7 @@ def test_auth_api_key_env_fallback(monkeypatch):
     with patch("app.auth.get_config", return_value=None):
         # 1. Passing matching key succeeds
         result = verify_api_key(api_key_h="fallback-secret-key")
-        assert result == "fallback-secret-key"
+        assert result.kind == "master"
         
         # 2. Passing invalid key raises HTTP 403
         with pytest.raises(HTTPException) as exc:
