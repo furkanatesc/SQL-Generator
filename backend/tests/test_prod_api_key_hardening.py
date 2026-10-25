@@ -51,7 +51,7 @@ def test_production_auth_uses_operator_key_not_dev_default(fresh_db, monkeypatch
     get_settings.cache_clear()
     init_db()
 
-    assert verify_api_key("operator-secret", None) == "operator-secret"
+    assert verify_api_key("operator-secret", None).kind == "master"
     with pytest.raises(HTTPException) as exc:
         verify_api_key(DEV_DEFAULT_API_KEY, None)
     assert exc.value.status_code == 403

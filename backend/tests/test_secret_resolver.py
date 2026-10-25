@@ -120,7 +120,7 @@ def test_verify_api_key_accepts_file_based_key(file_api_key):
     from app.auth import verify_api_key
 
     with patch("app.auth.get_config", return_value=None):
-        assert verify_api_key(api_key_h=file_api_key, api_key_q=None) == file_api_key
+        assert verify_api_key(api_key_h=file_api_key, api_key_q=None).kind == "master"
         with pytest.raises(Exception) as exc:
             verify_api_key(api_key_h="wrong", api_key_q=None)
     assert exc.value.status_code == 403
@@ -130,7 +130,7 @@ def test_verify_api_key_db_key_still_wins(file_api_key):
     from app.auth import verify_api_key
 
     with patch("app.auth.get_config", return_value="db-key"):
-        assert verify_api_key(api_key_h="db-key", api_key_q=None) == "db-key"
+        assert verify_api_key(api_key_h="db-key", api_key_q=None).kind == "master"
         with pytest.raises(Exception):
             verify_api_key(api_key_h=file_api_key, api_key_q=None)
 
