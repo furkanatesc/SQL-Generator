@@ -1,7 +1,7 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.auth import verify_api_key
+from app.auth import require_master
 from app.trace.dependencies import get_trace_store
 from app.trace.store import TraceStore
 from app.trace.query import TraceQuery
@@ -10,7 +10,7 @@ from app.trace.debug_api import DebugTraceAdapter
 router = APIRouter(
     prefix="/api/debug/traces",
     tags=["debug-traces"],
-    dependencies=[Depends(verify_api_key)],
+    dependencies=[Depends(require_master)],
 )
 
 from app.settings import get_settings

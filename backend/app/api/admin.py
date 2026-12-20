@@ -2,7 +2,7 @@
 
 /api/v1/admin — read-only operator surface on the 30.0 contract: a runtime
 overview (environment + version + Phase 11 resource counts) and the runtime
-config diagnostics (reused from the health module). Protected by verify_api_key.
+config diagnostics (reused from the health module). Protected by require_master (master key only).
 
 Sprint 32.5 adds the job-queue view (`GET /queue`) and the only write on this surface,
 `POST /jobs/{job_id}/requeue` (failed -> pending; non-destructive).
@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from app.api.contract import API_V1_PREFIX, ApiResponse
 from app.api.schemas import RuntimeConfigDiagnostics
-from app.auth import verify_api_key
+from app.auth import require_master
 from app.settings import get_settings
 from app.health import build_config_diagnostics
 from app import admin_repository as repo
@@ -22,7 +22,7 @@ from app import admin_repository as repo
 router = APIRouter(
     prefix=f"{API_V1_PREFIX}/admin",
     tags=["admin"],
-    dependencies=[Depends(verify_api_key)],
+    dependencies=[Depends(require_master)],
 )
 
 
