@@ -6,7 +6,7 @@ debug_endpoints_enabled kapaliyken 404 doner. Export YAN ETKISIZDIR.
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.schemas import BundleEnvelopeResponse, ErrorResponse
-from app.auth import verify_api_key
+from app.auth import require_master
 from app.bundle_service import BundleJobNotFound, build_bundle
 from app.settings import get_settings
 from app.trace.dependencies import get_trace_store
@@ -15,7 +15,7 @@ from app.trace.store import TraceStore
 router = APIRouter(
     prefix="/api/debug/jobs",
     tags=["debug-bundle"],
-    dependencies=[Depends(verify_api_key)],
+    dependencies=[Depends(require_master)],
 )
 
 

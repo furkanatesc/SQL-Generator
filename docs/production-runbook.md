@@ -381,6 +381,19 @@ loop ran recently **and** the app database is reachable.
 
 ---
 
+## API keys (Sprint 32.13)
+
+- **Master key** — `api_key` config / `NL2SQL_API_KEY`. Full access; until the role model (33.1/33.2) lands, master = admin.
+- **Managed keys** — created via `POST /api/v1/api-keys` (shown once). They authenticate every request (`X-API-Key` header or `?api_key=`) but are **not** allowed on the operator-only surface below.
+- **Operator-only surface (master key required; managed key gets 403 "This operation requires the master API key.")**:
+  - `/api/v1/api-keys` (all routes) — key management.
+  - `/api/v1/admin` (all routes) — runtime config diagnostics, LLM breaker state, queue, requeue writes.
+  - `/api/debug/*` trace / bundle / replay routers — carry prompt, SQL and trace content.
+  - `POST /api/configs/{key}` — all config writes.
+  - `GET /api/configs/{key}` for secret config keys only: `api_key`, `nvidia_api_key`, and keys ending in `_password`, `_secret`, `_token`, `_api_key`. Non-secret keys stay readable by managed keys.
+- **Revoke is immediate** — verification is never cached; a revoked key is rejected (403 Invalid API Key) on its next request.
+- **`last_used_at`** is written at most once per 60 s per key (in-process throttle; each replica applies its own window), so it is approximate.
+
 ## Startup Warning Interpretation
 
 Startup configuration validation checks are executed during application boot to identify misconfigurations.

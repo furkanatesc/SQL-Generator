@@ -11,7 +11,13 @@ from pydantic import BaseModel
 from app.database import (
     init_db, get_job, create_job, update_job_status, list_jobs, get_config, set_config
 )
-from app.auth import verify_api_key
+from app.auth import (
+    MASTER_REQUIRED_DETAIL,
+    Principal,
+    is_secret_config_key,
+    require_master,
+    verify_api_key,
+)
 from app.secret_resolver import resolve_secret
 from app.api.debug_traces import router as debug_traces_router
 from app.api.feedback import router as feedback_router
@@ -201,13 +207,16 @@ def readiness(response: Response):
 
 # 1. Config API
 @app.get("/api/configs/{key}", dependencies=[Depends(verify_api_key)], response_model=ConfigResponse, responses={404: {"model": ErrorResponse}})
-def get_system_config(key: str):
+def get_system_config(key: str, request: Request):
+    principal = getattr(request.state, "principal", None)
+    if is_secret_config_key(key) and isinstance(principal, Principal) and principal.kind == "managed":
+        raise HTTPException(status_code=403, detail=MASTER_REQUIRED_DETAIL)
     val = get_config(key)
     if val is None:
         raise HTTPException(status_code=404, detail=f"Config key '{key}' not found.")
     return {"key": key, "value": val}
 
-@app.post("/api/configs/{key}", dependencies=[Depends(verify_api_key)], response_model=ConfigUpdateResponse, responses={400: {"model": ErrorResponse}})
+@app.post("/api/configs/{key}", dependencies=[Depends(require_master)], response_model=ConfigUpdateResponse, responses={400: {"model": ErrorResponse}})
 def set_system_config(key: str, data: ConfigUpdateRequest):
     set_config(key, data.value)
     return {"status": "success", "key": key, "value": data.value}

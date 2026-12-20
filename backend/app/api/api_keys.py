@@ -11,13 +11,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.api.contract import API_V1_PREFIX, ApiResponse, PageMeta, ResponseMeta
-from app.auth import verify_api_key
+from app.auth import require_master
 from app import api_key_repository as repo
 
 router = APIRouter(
     prefix=f"{API_V1_PREFIX}/api-keys",
     tags=["api-keys"],
-    dependencies=[Depends(verify_api_key)],
+    dependencies=[Depends(require_master)],
 )
 
 
