@@ -3,17 +3,28 @@
 Managed, hashed, multiple API keys. Stores only the sha256 hash + an 8-char
 prefix; the raw key is returned once by generate_and_create and never persisted.
 sha256 (no salt) is appropriate for high-entropy random tokens (not passwords).
-Inert: verify_key is a verification contract NOT wired into app.auth.verify_api_key.
+Since Sprint 32.13 these keys authenticate via app.auth.verify_api_key.
 """
 from __future__ import annotations
 
 import datetime
 import hashlib
+import logging
 import secrets
+import sqlite3
+import threading
+import time
 import uuid
 from typing import Optional
 
 from app.database import get_db_connection
+
+logger = logging.getLogger(__name__)
+
+LAST_USED_THROTTLE_SECONDS = 60
+# Throttle bookkeeping for last_used_at WRITES only — never used for auth decisions.
+_LAST_TOUCH: dict[str, float] = {}
+_TOUCH_LOCK = threading.Lock()
 
 
 def _now() -> str:
@@ -70,14 +81,39 @@ def revoke_api_key(key_id: str) -> Optional[dict]:
 
 
 def verify_key(raw: str) -> Optional[dict]:
-    """Inert verification contract: return the ACTIVE key row matching raw, else
-    None. NOT wired into app.auth.verify_api_key (live enforcement deferred)."""
+    """Return the ACTIVE key row matching raw, else None (no caching)."""
     with get_db_connection() as conn:
         row = conn.execute(
             "SELECT * FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL",
             (_hash(raw),),
         ).fetchone()
         return dict(row) if row else None
+
+
+def _reset_touch_cache() -> None:
+    with _TOUCH_LOCK:
+        _LAST_TOUCH.clear()
+
+
+def touch_last_used(key_id: str, now: Optional[float] = None) -> bool:
+    """Record last_used_at at most once per LAST_USED_THROTTLE_SECONDS per key.
+    Returns True if it wrote. Never raises on DB errors."""
+    t = time.monotonic() if now is None else now
+    with _TOUCH_LOCK:
+        last = _LAST_TOUCH.get(key_id)
+        if last is not None and t - last < LAST_USED_THROTTLE_SECONDS:
+            return False
+        _LAST_TOUCH[key_id] = t
+    try:
+        with get_db_connection() as conn:
+            conn.execute(
+                "UPDATE api_keys SET last_used_at = ? WHERE id = ?", (_now(), key_id)
+            )
+            conn.commit()
+        return True
+    except sqlite3.Error:
+        logger.warning("api_keys.last_used_at update failed for %s", key_id, exc_info=True)
+        return False
 
 
 def row_to_response_dict(row: dict) -> dict:
@@ -88,5 +124,6 @@ def row_to_response_dict(row: dict) -> dict:
         "key_prefix": row["key_prefix"],
         "created_at": row["created_at"],
         "revoked_at": row["revoked_at"],
+        "last_used_at": row.get("last_used_at"),
         "active": row["revoked_at"] is None,
     }

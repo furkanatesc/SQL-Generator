@@ -2,8 +2,8 @@
 
 /api/v1/api-keys — managed, hashed, multiple API keys on the 30.0 contract.
 The raw key is returned ONLY by POST create; list/detail/revoke expose metadata
-only. Protected by the EXISTING verify_api_key (single config key); the new keys
-do not yet govern authentication (inert — live enforcement deferred).
+only. Since Sprint 32.13 these managed keys authenticate requests (verify_api_key
+resolves master or managed principal).
 """
 from typing import Optional
 
@@ -31,6 +31,7 @@ class ApiKeyResponse(BaseModel):
     key_prefix: str
     created_at: str
     revoked_at: Optional[str] = None
+    last_used_at: Optional[str] = None
     active: bool
 
 
