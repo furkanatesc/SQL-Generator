@@ -301,11 +301,16 @@ def _organizations(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_workspaces_org ON workspaces (organization_id)")
 
 
+def _api_key_last_used(conn: sqlite3.Connection) -> None:
+    ensure_column(conn, "api_keys", "last_used_at", "last_used_at TEXT")
+
+
 APP_MIGRATIONS: tuple[Migration, ...] = (
     Migration(1, "baseline", _baseline),
     Migration(2, "job_worker", _job_worker),
     Migration(3, "queue", _queue),
     Migration(4, "organizations", _organizations),
+    Migration(5, "api_key_last_used", _api_key_last_used),
 )
 
 validate_registry(APP_MIGRATIONS)

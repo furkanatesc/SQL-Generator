@@ -62,6 +62,8 @@ def verify_api_key(
     row = api_key_repository.verify_key(api_key)
     if row:
         principal = Principal(kind="managed", key_id=row.get("id"), name=row.get("name"))
+        if principal.key_id:
+            api_key_repository.touch_last_used(principal.key_id)
         if request is not None:
             request.state.principal = principal
         return principal

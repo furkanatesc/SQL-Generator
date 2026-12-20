@@ -125,3 +125,19 @@ def test_is_secret_config_key():
         assert is_secret_config_key(k), k
     for k in ["llm_model", "target_pg_host", "custom_relations"]:
         assert not is_secret_config_key(k), k
+
+
+def test_managed_request_sets_last_used_at(client):
+    api_key_repository._reset_touch_cache()
+    raw, row = api_key_repository.generate_and_create("ci")
+    assert api_key_repository.get_api_key(row["id"])["last_used_at"] is None
+    r = client.get("/who", headers={"X-API-Key": raw})
+    assert r.status_code == 200
+    assert api_key_repository.get_api_key(row["id"])["last_used_at"] is not None
+
+
+def test_touch_failure_does_not_fail_request(client):
+    raw, _ = api_key_repository.generate_and_create("ci")
+    with patch("app.api_key_repository.touch_last_used", return_value=False):
+        r = client.get("/who", headers={"X-API-Key": raw})
+    assert r.status_code == 200

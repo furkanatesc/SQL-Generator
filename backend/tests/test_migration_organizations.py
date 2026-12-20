@@ -64,8 +64,8 @@ def test_migration_is_idempotent(tmp_path):
     migrate(conn, APP_MIGRATIONS)
     status = migrate(conn, APP_MIGRATIONS)
     _default_org(conn)
-    assert status.current == 4
-    assert [r[0] for r in conn.execute("SELECT version FROM schema_migrations")][-1] == 4
+    assert status.current >= 4
+    assert [r[0] for r in conn.execute("SELECT version FROM schema_migrations")][-1] >= 4
 
 
 def test_v4_function_rerun_on_migrated_db_is_noop(tmp_path):
