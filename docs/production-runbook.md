@@ -388,7 +388,7 @@ loop ran recently **and** the app database is reachable.
 - **Operator-only surface (master key required; managed key gets 403 "This operation requires the master API key.")**:
   - `/api/v1/api-keys` (all routes) — key management.
   - `/api/v1/admin` (all routes) — runtime config diagnostics, LLM breaker state, queue, requeue writes.
-  - `/api/debug/*` trace / bundle / replay routers — carry prompt, SQL and trace content.
+  - `/api/debug/traces` (list and `/{trace_id}`), `GET /api/debug/jobs/{job_id}/bundle` and `POST /api/debug/jobs/{job_id}/replay` — carry prompt, SQL and trace content. The other `/api/debug/*` routers (cache, dashboard, metrics, llm-usage, rule-suggestions, schema) stay open to managed keys until RBAC (33.2).
   - `POST /api/configs/{key}` — all config writes.
   - `GET /api/configs/{key}` for secret config keys only: `api_key`, `nvidia_api_key`, and keys ending in `_password`, `_secret`, `_token`, `_api_key`. Non-secret keys stay readable by managed keys.
 - **Revoke is immediate** — verification is never cached; a revoked key is rejected (403 Invalid API Key) on its next request.

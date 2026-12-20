@@ -209,6 +209,9 @@ def readiness(response: Response):
 @app.get("/api/configs/{key}", dependencies=[Depends(verify_api_key)], response_model=ConfigResponse, responses={404: {"model": ErrorResponse}})
 def get_system_config(key: str, request: Request):
     principal = getattr(request.state, "principal", None)
+    # A missing/non-Principal value only occurs under test dependency overrides
+    # (verify_api_key always sets request.state.principal in production). Any new
+    # auth dependency MUST set request.state.principal, or this check fails open.
     if is_secret_config_key(key) and isinstance(principal, Principal) and principal.kind == "managed":
         raise HTTPException(status_code=403, detail=MASTER_REQUIRED_DETAIL)
     val = get_config(key)
